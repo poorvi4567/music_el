@@ -196,12 +196,31 @@ function scale(n) {
 
 function freq(s) {
   const sa = +$("sa").value;
-  return $("tuning").value === "just" ? sa * (s === 12 ? 2 : JI[s]) : sa * 2 ** (s / 12);
+  const oct = Math.floor(s / 12);
+  const base = ((s % 12) + 12) % 12;
+  const f = $("tuning").value === "just" ? sa * JI[base] : sa * 2 ** (base / 12);
+  return f * (2 ** oct);
 }
 
 ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"].forEach((nm, k) => {
-  $("sa").insertAdjacentHTML("beforeend", `<option value="${(261.63 * 2 ** (k / 12)).toFixed(2)}">${nm}</option>`);
+  const opt = `<option value="${(261.63 * 2 ** (k / 12)).toFixed(2)}">${nm}</option>`;
+  $("sa").insertAdjacentHTML("beforeend", opt);
+  if ($("bridge-sa")) $("bridge-sa").insertAdjacentHTML("beforeend", opt);
 });
+
+if ($("bridge-raga") && $("cmp-raga")) {
+  NAMES.forEach((nm, idx) => {
+    const opt = `<option value="${idx + 1}">${idx + 1}. ${nm}</option>`;
+    $("bridge-raga").insertAdjacentHTML("beforeend", opt);
+    $("cmp-raga").insertAdjacentHTML("beforeend", opt);
+  });
+}
+
+if ($("cmp-mode")) {
+  WESTERN_MODES.forEach(m => {
+    $("cmp-mode").insertAdjacentHTML("beforeend", `<option value="${m.id}">${m.name}</option>`);
+  });
+}
 
 /* audio */
 function audio() {
@@ -228,7 +247,13 @@ function tone(f, t0, d) {
 }
 
 function mark(k) { document.querySelectorAll(".sw").forEach((e, i) => e.classList.toggle("on", i === k)) }
-function stop() { timers.forEach(clearTimeout); timers = []; live.forEach(o => { try { o.stop() } catch (e) { } }); live = []; mark(-1) }
+function stop() {
+  timers.forEach(clearTimeout); timers = [];
+  live.forEach(o => { try { o.stop() } catch (e) { } });
+  live = [];
+  mark(-1);
+  document.querySelectorAll(".chord-btn.on, .drone-btn.on, .prog-step.on, .note-pill.on, .pkey.on").forEach(el => el.classList.remove("on"));
+}
 function seq(idx) {
   stop(); audio();
   const sc = scale(cur), d = idx.length === 1 ? .9 : +$("tempo").value, t = ctx.currentTime + .05;
@@ -237,6 +262,36 @@ function seq(idx) {
     timers.push(setTimeout(() => mark(k), (.05 + j * d) * 1000));
   });
   timers.push(setTimeout(() => mark(-1), (.05 + idx.length * d) * 1000));
+}
+
+function playChord(semitones, btnEl, mult = 1.9) {
+  stop(); audio();
+  const d = Math.max(0.55, +$("tempo").value * mult);
+  const t = ctx.currentTime + .05;
+  semitones.forEach(s => tone(freq(s), t, d));
+  if (btnEl) {
+    btnEl.classList.add("on");
+    timers.push(setTimeout(() => btnEl.classList.remove("on"), (.05 + d) * 1000));
+  }
+}
+
+function playProgression(chords, progEl) {
+  stop(); audio();
+  const d = Math.max(0.45, +$("tempo").value * 1.8);
+  const t0 = ctx.currentTime + .05;
+  const stepEls = progEl ? [...progEl.querySelectorAll(".prog-step")] : [];
+  chords.forEach((ch, idx) => {
+    const t = t0 + idx * d;
+    ch.triadSemitones.forEach(s => tone(freq(s), t, d * 0.92));
+    if (stepEls[idx]) {
+      timers.push(setTimeout(() => {
+        stepEls.forEach((el, j) => el.classList.toggle("on", j === idx));
+      }, (.05 + idx * d) * 1000));
+    }
+  });
+  timers.push(setTimeout(() => {
+    stepEls.forEach(el => el.classList.remove("on"));
+  }, (.05 + chords.length * d) * 1000));
 }
 
 /* result */
@@ -300,7 +355,11 @@ function highlight(n, k) {
   // Update raga meta tag
   const metaEl = $("raga-meta");
   if (metaEl) {
-    metaEl.innerHTML = `<span class="meta-tag">Chakra ${ch + 1}: ${CHAKRA[ch]} (raga ${posInChakra} of 6)</span> <span class="meta-tag">${madh}</span>`;
+    const rt = getRagaTime(n);
+    const timeBadge = rt.timeConfidence === "traditional"
+      ? `${praharIcon(rt.praharInfo.icon)} ${rt.praharInfo.label} (${rt.praharInfo.period})`
+      : `${praharIcon("clock")} No fixed time traditionally`;
+    metaEl.innerHTML = `<span class="meta-tag">Chakra ${ch + 1}: ${CHAKRA[ch]} (raga ${posInChakra} of 6)</span> <span class="meta-tag">${madh}</span> <span class="meta-tag meta-time">${timeBadge}</span>`;
   }
 
   // Update Katapayadi decoder chip
@@ -363,6 +422,158 @@ function highlight(n, k) {
   document.querySelectorAll(".wheelhl, #wheelhl").forEach(el => highlightWheel(el, n));
 }
 
+function praharIcon(icon) {
+  const svgs = {
+    sunrise: '<svg class="prahar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v3M4.2 10.2l2.1 2.1M19.8 10.2l-2.1 2.1M3 18h18M7 18a5 5 0 0 1 10 0"/></svg>',
+    sun: '<svg class="prahar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    sunhigh: '<svg class="prahar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
+    sunset: '<svg class="prahar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v3M4.2 12.2l2.1 2.1M19.8 12.2l-2.1 2.1M3 19h18M7 19a5 5 0 0 1 10 0M8 6l4 4 4-4"/></svg>',
+    dusk: '<svg class="prahar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 17H3M7 17a5 5 0 0 1 9.2-2.7"/><path d="M18 4a5 5 0 0 0 3 7 5 5 0 0 1-4-3 5 5 0 0 1 1-4z"/></svg>',
+    moon: '<svg class="prahar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+    moondeep: '<svg class="prahar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 13.5A8 8 0 1 1 10.5 5a6.5 6.5 0 0 0 8.5 8.5z"/><path d="M18 4v2M17 5h2"/></svg>',
+    dawn: '<svg class="prahar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M9 7l3-3 3 3"/></svg>',
+    clock: '<svg class="prahar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+  };
+  return svgs[icon] || svgs.clock;
+}
+
+function openRagaInView(n) {
+  if (!onResTab()) {
+    const nameTab = $("t1");
+    if (nameTab) nameTab.click();
+  }
+  $("q").value = NAMES[n - 1];
+  show(n, NAMES[n - 1].toLowerCase());
+}
+
+function renderNowRagas() {
+  const box = $("now-ragas");
+  if (!box) return;
+  const now = new Date();
+  const prahar = getCurrentPrahar(now);
+  const ragas = getRagasForPrahar(prahar.id);
+  const timeStr = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+  let pillsHtml = "";
+  if (ragas.length > 0) {
+    pillsHtml = `<div class="now-pills">${ragas.map(n => `<button type="button" class="now-pill" data-raga="${n}">#${n} ${NAMES[n - 1]}</button>`).join("")}</div>`;
+  } else {
+    pillsHtml = `<p class="mute">No melakarta in our curated set is fixed specifically to ${prahar.label}; all-time ragas may be sung anytime.</p>`;
+  }
+
+  box.innerHTML = `
+    <div class="now-head">
+      <span class="now-badge">${praharIcon(prahar.icon)} Ragas for right now</span>
+      <span class="mute">${timeStr} &bull; ${prahar.label} &bull; ${prahar.name} (${prahar.period})</span>
+    </div>
+    ${pillsHtml}
+  `;
+
+  box.querySelectorAll(".now-pill").forEach(btn => {
+    btn.onclick = () => openRagaInView(+btn.dataset.raga);
+  });
+}
+
+function renderPrahar(n) {
+  const el = $("prahar-info");
+  if (!el) return;
+  const info = getRagaTime(n);
+  if (info.timeConfidence === "traditional") {
+    el.innerHTML = `
+      <div class="prahar-row">
+        <span class="prahar-badge is-traditional">${praharIcon(info.praharInfo.icon)} ${info.praharInfo.label}</span>
+        <strong>${info.praharInfo.name} (${info.praharInfo.period})</strong>
+        <span class="meta-tag">Traditional</span>
+      </div>
+      <p class="prahar-detail">${info.note}</p>
+      <p class="mute prahar-note">Verify with your guru; traditions vary by school.</p>
+    `;
+  } else {
+    el.innerHTML = `
+      <div class="prahar-row">
+        <span class="prahar-badge is-unspecified">${praharIcon("clock")} No fixed time traditionally</span>
+        <span class="meta-tag">Unspecified</span>
+      </div>
+      <p class="prahar-detail mute">This melakarta has no firmly established traditional prahar association.</p>
+      <p class="mute prahar-note">Verify with your guru; traditions vary by school.</p>
+    `;
+  }
+}
+
+function renderChords(n) {
+  const droneBar = $("drone-bar");
+  const grid = $("chord-grid");
+  const progList = $("prog-list");
+  if (!droneBar || !grid || !progList) return;
+
+  const saIdx = $("sa").selectedIndex >= 0 ? $("sa").selectedIndex : 0;
+  const sc = scale(n);
+  const analysis = analyzeRagaChords(sc, saIdx);
+  const progs = suggestProgressions(analysis.chords);
+
+  droneBar.innerHTML = `
+    <span>Suggested drone: <strong>${analysis.drone.label}</strong></span>
+    <button type="button" class="drone-btn">Play drone</button>
+  `;
+  const droneBtn = droneBar.querySelector(".drone-btn");
+  droneBtn.onclick = () => playChord(analysis.drone.semitones, droneBtn, 3.0);
+
+  grid.innerHTML = analysis.chords.map(c => {
+    const header = `<div class="chord-deg"><span>${c.swara}</span>${c.roman ? `<span class="meta-tag">${c.roman}</span>` : ""}</div>`;
+    if (!c.triadQuality) {
+      return `
+        <div class="chord-card is-none">
+          ${header}
+          <div class="chord-none">
+            <b>No standard triad</b>
+            <span class="mute">${c.triadNotes.join("–")} (${c.intervals.slice(0, 3).join("–")} st)</span>
+          </div>
+        </div>
+      `;
+    }
+    const sevHtml = c.seventhSymbol
+      ? `<button type="button" class="chord-btn chord-7th" data-deg="${c.degree}" data-kind="7th"><b>${c.seventhSymbol}</b><span>${c.seventhNotes.join("–")}</span></button>`
+      : "";
+    return `
+      <div class="chord-card">
+        ${header}
+        <button type="button" class="chord-btn" data-deg="${c.degree}" data-kind="triad">
+          <b>${c.triadSymbol}</b>
+          <span>${c.triadLabel} (${c.triadNotes.join("–")})</span>
+        </button>
+        ${sevHtml}
+      </div>
+    `;
+  }).join("");
+
+  grid.querySelectorAll(".chord-btn").forEach(btn => {
+    btn.onclick = () => {
+      const c = analysis.chords[+btn.dataset.deg];
+      const semis = btn.dataset.kind === "7th" ? c.seventhSemitones : c.triadSemitones;
+      playChord(semis, btn);
+    };
+  });
+
+  if (progs.length > 0) {
+    progList.innerHTML = `<div class="prog-title">Suggested progressions</div>` + progs.map((p, idx) => `
+      <div class="prog-row" data-prog="${idx}">
+        <div class="prog-meta">
+          <strong>${p.name}</strong>
+          <div class="prog-steps">${p.chords.map(c => `<span class="prog-step">${c.roman} <b>${c.triadSymbol}</b></span>`).join(' <span class="mute">→</span> ')}</div>
+        </div>
+        <button type="button" class="prog-play">Play progression</button>
+      </div>
+    `).join("");
+
+    progList.querySelectorAll(".prog-row").forEach(row => {
+      const p = progs[+row.dataset.prog];
+      row.querySelector(".prog-play").onclick = () => playProgression(p.chords, row);
+    });
+  } else {
+    progList.innerHTML = `<p class="mute">Fewer than two standard triads exist in this raga, so no progression is suggested.</p>`;
+  }
+}
+
 function show(n, k) {
   cur = n; stop();
   const sc = scale(n);
@@ -373,7 +584,196 @@ function show(n, k) {
   $("work").innerHTML = h;
   const walkEl = $("walk");
   if (walkEl) walkEl.innerHTML = h;
+  renderPrahar(n);
+  renderChords(n);
+  renderBridge(n);
   highlight(n, k);
+}
+
+function renderPianoSvg(sc, saIdx) {
+  const whitePcs = [0, 2, 4, 5, 7, 9, 11];
+  const blackMap = { 1: 0.65, 3: 1.65, 6: 3.65, 8: 4.65, 10: 5.65 };
+  const litMap = new Map();
+  sc.forEach((sw, idx) => {
+    const absKey = saIdx + sw.s;
+    const noteName = getWesternNoteName(sw.s, saIdx, idx % 7);
+    litMap.set(absKey, { swara: sw.l, note: noteName, isSa: sw.s === 0 || sw.s === 12, semi: sw.s });
+  });
+
+  const wW = 48, wH = 148, bW = 28, bH = 92;
+  const totalW = wW * 14;
+  let whiteSvg = "", blackSvg = "";
+  let wIdx = 0;
+
+  for (let oct = 0; oct < 2; oct++) {
+    whitePcs.forEach(pc => {
+      const key = oct * 12 + pc;
+      const x = wIdx * wW;
+      const hit = litMap.get(key);
+      const cls = hit ? (hit.isSa ? "pkey pkey-w pkey-sa" : "pkey pkey-w pkey-on") : "pkey pkey-w";
+      const lbl = hit ? `${hit.note}` : "";
+      const sub = hit ? `${hit.swara}` : "";
+      const semiFromSa = key - saIdx;
+      const aria = hit ? `Play ${hit.note} (${hit.swara})` : `Play key ${CHROMATIC_SHARP[pc]}`;
+      whiteSvg += `<g class="${cls}" data-semi="${semiFromSa}" tabindex="0" role="button" aria-label="${aria}">
+        <rect x="${x}" y="0" width="${wW}" height="${wH}" rx="4" />
+        ${hit ? `<text x="${x + wW / 2}" y="${wH - 26}" text-anchor="middle" class="pk-note">${lbl}</text><text x="${x + wW / 2}" y="${wH - 10}" text-anchor="middle" class="pk-sw">${sub}</text>` : ""}
+      </g>`;
+      wIdx++;
+    });
+
+    Object.entries(blackMap).forEach(([pcStr, pos]) => {
+      const pc = +pcStr;
+      const key = oct * 12 + pc;
+      const x = (oct * 7 + pos) * wW;
+      const hit = litMap.get(key);
+      const cls = hit ? (hit.isSa ? "pkey pkey-b pkey-sa" : "pkey pkey-b pkey-on") : "pkey pkey-b";
+      const semiFromSa = key - saIdx;
+      const aria = hit ? `Play ${hit.note} (${hit.swara})` : `Play key ${CHROMATIC_SHARP[pc]}`;
+      blackSvg += `<g class="${cls}" data-semi="${semiFromSa}" tabindex="0" role="button" aria-label="${aria}">
+        <rect x="${x.toFixed(1)}" y="0" width="${bW}" height="${bH}" rx="3" />
+        ${hit ? `<text x="${(x + bW / 2).toFixed(1)}" y="${bH - 22}" text-anchor="middle" class="pk-note">${hit.note}</text><text x="${(x + bW / 2).toFixed(1)}" y="${bH - 8}" text-anchor="middle" class="pk-sw">${hit.swara}</text>` : ""}
+      </g>`;
+    });
+  }
+
+  return `<svg class="piano-svg" viewBox="0 0 ${totalW} ${wH}" role="group" aria-label="Two-octave piano keyboard">${whiteSvg}${blackSvg}</svg>`;
+}
+
+function renderBridge(n) {
+  const equivEl = $("bridge-equiv");
+  const notesEl = $("bridge-notes");
+  const pianoEl = $("bridge-piano");
+  if (!equivEl || !notesEl || !pianoEl) return;
+
+  const saIdx = $("sa").selectedIndex >= 0 ? $("sa").selectedIndex : 0;
+  if ($("bridge-raga")) $("bridge-raga").value = String(n);
+  if ($("bridge-sa")) $("bridge-sa").selectedIndex = saIdx;
+
+  const sc = scale(n);
+  const semis = sc.slice(0, 7).map(x => x.s);
+  const modeMatch = matchWesternMode(semis);
+  const thaat = getHindustaniThaat(n);
+
+  let modeHtml = "";
+  if (modeMatch.exact) {
+    modeHtml = `<strong>${modeMatch.exact.name}</strong> <span class="meta-tag">Exact 7/7 match</span>`;
+  } else {
+    const rel = modeMatch.related ? `<div class="mute">Related Western scale: <strong>${modeMatch.related.name}</strong></div>` : "";
+    modeHtml = `<strong>No common Western mode</strong> <span class="meta-tag">Closest: ${modeMatch.closest.name} (${modeMatch.overlap}/7)</span>${rel}`;
+  }
+
+  const thaatHtml = thaat
+    ? `<strong>${thaat} Thaat</strong> <span class="meta-tag">Hindustani equivalent</span>`
+    : `<strong>No Hindustani thaat equivalent</strong>`;
+
+  equivEl.innerHTML = `
+    <div class="equiv-box">
+      <div class="equiv-label">Closest Western mode</div>
+      <div class="equiv-val">${modeHtml}</div>
+    </div>
+    <div class="equiv-box">
+      <div class="equiv-label">Hindustani thaat</div>
+      <div class="equiv-val">${thaatHtml}</div>
+    </div>
+  `;
+
+  notesEl.innerHTML = sc.map((sw, idx) => {
+    const wNote = getWesternNoteName(sw.s, saIdx, idx % 7);
+    return `<button type="button" class="note-pill" data-semi="${sw.s}"><b>${wNote}</b><span>${sw.l}</span></button>`;
+  }).join("");
+
+  notesEl.querySelectorAll(".note-pill").forEach(btn => {
+    btn.onclick = () => playChord([+btn.dataset.semi], btn, 0.9);
+  });
+
+  pianoEl.innerHTML = renderPianoSvg(sc, saIdx);
+  pianoEl.querySelectorAll(".pkey").forEach(keyEl => {
+    const trigger = () => playChord([+keyEl.dataset.semi], keyEl, 0.9);
+    keyEl.onclick = trigger;
+    keyEl.onkeydown = e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        trigger();
+      }
+    };
+  });
+
+  if ($("cmp-raga") && !$("cmp-raga").dataset.userPicked) {
+    $("cmp-raga").value = String(n);
+  }
+  renderCompare();
+}
+
+function renderCompare() {
+  const out = $("cmp-result");
+  const rSel = $("cmp-raga");
+  const mSel = $("cmp-mode");
+  if (!out || !rSel || !mSel) return;
+
+  const ragaNum = +(rSel.value || cur || 29);
+  const mode = WESTERN_MODES.find(m => m.id === mSel.value) || WESTERN_MODES[0];
+  const saIdx = $("sa").selectedIndex >= 0 ? $("sa").selectedIndex : 0;
+
+  const sc = scale(ragaNum).slice(0, 7);
+  const rSemis = sc.map(x => x.s);
+  const mSemis = mode.semitones;
+  const rSet = new Set(rSemis);
+  const mSet = new Set(mSemis);
+
+  const shared = rSemis.filter(s => mSet.has(s));
+  const onlyRaga = sc.filter(x => !mSet.has(x.s));
+  const onlyMode = mSemis.filter(s => !rSet.has(s));
+
+  const fmtSemi = (s, degHint) => getWesternNoteName(s, saIdx, degHint);
+
+  const sharedHtml = shared.map(s => {
+    const deg = rSemis.indexOf(s);
+    return `<span class="cmp-chip is-shared">${sc[deg].l} (${fmtSemi(s, deg)})</span>`;
+  }).join(" ");
+
+  const onlyRagaHtml = onlyRaga.length
+    ? onlyRaga.map(x => {
+      const deg = rSemis.indexOf(x.s);
+      return `<span class="cmp-chip is-raga">${x.l} (${fmtSemi(x.s, deg)})</span>`;
+    }).join(" ")
+    : '<span class="mute">None</span>';
+
+  const onlyModeHtml = onlyMode.length
+    ? onlyMode.map(s => {
+      const deg = mSemis.indexOf(s);
+      return `<span class="cmp-chip is-mode">${fmtSemi(s, deg)} (${s} st)</span>`;
+    }).join(" ")
+    : '<span class="mute">None</span>';
+
+  const rowsHtml = sc.map((sw, deg) => {
+    const ms = mSemis[deg];
+    const same = sw.s === ms;
+    return `<tr>
+      <td>${deg + 1}</td>
+      <td>${sw.l} (${fmtSemi(sw.s, deg)})</td>
+      <td>${fmtSemi(ms, deg)} (${ms} st)</td>
+      <td>${same ? '<span class="cmp-same">Shared</span>' : '<span class="cmp-diff">Differs</span>'}</td>
+    </tr>`;
+  }).join("");
+
+  out.innerHTML = `
+    <div class="cmp-summary">
+      <strong>${NAMES[ragaNum - 1]}</strong> vs. <strong>${mode.name}</strong>:
+      <span class="meta-tag">${shared.length}/7 shared notes${shared.length === 7 ? " — Exact match" : ""}</span>
+    </div>
+    <div class="cmp-buckets">
+      <div class="cmp-bucket"><div class="equiv-label">Shared notes</div><div>${sharedHtml}</div></div>
+      <div class="cmp-bucket"><div class="equiv-label">Only in ${NAMES[ragaNum - 1]}</div><div>${onlyRagaHtml}</div></div>
+      <div class="cmp-bucket"><div class="equiv-label">Only in ${mode.name}</div><div>${onlyModeHtml}</div></div>
+    </div>
+    <div class="tblwrap">
+      <table class="cmp-table">
+        <thead><tr><th>Degree</th><th>${NAMES[ragaNum - 1]}</th><th>${mode.name}</th><th>Status</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  `;
 }
 
 function refresh() { if (cur) show(cur, null) }
@@ -381,6 +781,48 @@ $("sw").onclick = e => { const b = e.target.closest(".sw"); if (b) seq([+b.datas
 $("play").onclick = () => seq([0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0]);
 $("stop").onclick = stop;
 ["sa", "tuning"].forEach(id => $(id).onchange = refresh);
+if ($("bridge-sa")) {
+  $("bridge-sa").onchange = () => {
+    $("sa").selectedIndex = $("bridge-sa").selectedIndex;
+    refresh();
+  };
+}
+if ($("bridge-raga")) {
+  $("bridge-raga").onchange = () => {
+    const n = +$("bridge-raga").value;
+    if ($("cmp-raga")) delete $("cmp-raga").dataset.userPicked;
+    show(n, null);
+  };
+}
+if ($("bridge-play")) $("bridge-play").onclick = () => seq([0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0]);
+if ($("bridge-stop")) $("bridge-stop").onclick = stop;
+if ($("cmp-raga")) {
+  $("cmp-raga").onchange = () => {
+    $("cmp-raga").dataset.userPicked = "1";
+    renderCompare();
+  };
+}
+if ($("cmp-mode")) $("cmp-mode").onchange = renderCompare;
+if ($("cmp-play-raga")) {
+  $("cmp-play-raga").onclick = () => {
+    const n = +($("cmp-raga").value || cur || 29);
+    const sc = scale(n);
+    const idx = [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0];
+    stop(); audio();
+    const d = +$("tempo").value, t = ctx.currentTime + .05;
+    idx.forEach((k, j) => tone(freq(sc[k].s), t + j * d, d * .95));
+  };
+}
+if ($("cmp-play-mode")) {
+  $("cmp-play-mode").onclick = () => {
+    const mode = WESTERN_MODES.find(m => m.id === $("cmp-mode").value) || WESTERN_MODES[0];
+    const semis = [...mode.semitones, 12];
+    const idx = [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0];
+    stop(); audio();
+    const d = +$("tempo").value, t = ctx.currentTime + .05;
+    idx.forEach((k, j) => tone(freq(semis[k]), t + j * d, d * .95));
+  };
+}
 
 /* name tab */
 function decode() {
@@ -516,6 +958,7 @@ tabs.forEach(t => t.onclick = () => {
 });
 
 /* initial state */
+renderNowRagas();
 $("q").value = "Dheerasankarabharanam";
 decode();
 $("q").value = "";

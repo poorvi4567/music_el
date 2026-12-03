@@ -92,3 +92,83 @@ tr.row-syl1.row-syl2 td:first-child{background:rgba(130,30,100,.2);color:#8b1e8b
 .walk{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 details{margin-top:8px}summary{cursor:pointer;font-weight:600}
 a{color:var(--acc)}
+
+/* Prahar & Ragas for right now */
+.now-banner{padding:12px 14px}
+.now-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.now-badge,.prahar-badge{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.86rem;padding:3px 9px;border-radius:6px}
+.now-badge{background:var(--acc);color:var(--on)}
+.now-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.now-pill{padding:5px 10px;font-size:.88rem}
+.prahar-icon{width:15px;height:15px;flex:0 0 auto;vertical-align:-2px}
+.meta-time{display:inline-flex;align-items:center;gap:5px}
+.prahar-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 6px}
+.prahar-badge.is-traditional{background:var(--acc);color:var(--on)}
+.prahar-badge.is-unspecified{background:var(--line);color:var(--ink)}
+.prahar-detail{margin:.3em 0}
+.prahar-note{margin:.3em 0 0;font-style:italic}
+
+/* Chord suggestions */
+.drone-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0 12px}
+.chord-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;margin:10px 0}
+.chord-card{display:flex;flex-direction:column;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.chord-deg{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:.86rem}
+.chord-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:7px 9px}
+.chord-btn b{font:700 1.05rem Fraunces,Georgia,serif}
+.chord-btn span{font-size:.76rem;color:var(--mute);line-height:1.25}
+.chord-btn.on b,.chord-btn.on span{color:var(--on)}
+.chord-7th{padding:5px 9px;font-size:.86rem}
+.chord-none{display:flex;flex-direction:column;gap:2px;padding:6px 4px;font-size:.84rem}
+.chord-none b{color:var(--mute);font-weight:600}
+.prog-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.prog-title{font-weight:600;font-size:.94rem}
+.prog-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.prog-meta{display:flex;flex-direction:column;gap:4px}
+.prog-steps{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.prog-step{display:inline-flex;gap:4px;align-items:center;padding:2px 7px;border-radius:5px;border:1px solid var(--line);font-size:.84rem}
+.prog-step.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.chord-note{margin-top:10px}
+
+/* Western bridge tab */
+.bridge-controls{margin-top:10px}
+.bridge-equiv{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}
+.equiv-box{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.equiv-label{font-size:.78rem;text-transform:uppercase;letter-spacing:.4px;color:var(--mute);font-weight:700;margin-bottom:4px}
+.equiv-val{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.bridge-notes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.note-pill{display:inline-flex;flex-direction:column;align-items:center;min-width:46px;padding:6px 10px}
+.note-pill b{font:700 1.05rem Fraunces,Georgia,serif}
+.note-pill span{font-size:.74rem;color:var(--mute)}
+.note-pill.on b,.note-pill.on span{color:var(--on)}
+.piano-wrap{overflow-x:auto;padding:4px 0}
+.piano-svg{display:block;width:100%;min-width:520px;max-width:720px;height:auto}
+.pkey{cursor:pointer}
+.pkey:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.pkey-w rect{fill:#fcfcf7;stroke:#4b5548;stroke-width:1.4}
+.pkey-b rect{fill:#242b23;stroke:#111;stroke-width:1.2}
+.pkey-w.pkey-on rect{fill:#d7e5f7}
+.pkey-b.pkey-on rect{fill:#2563a8}
+.pkey-w.pkey-sa rect{fill:#f5c5cb}
+.pkey-b.pkey-sa rect{fill:#a3182b}
+.pkey.on rect{stroke:#f59e0b;stroke-width:2.5}
+.pk-note{font:700 11px Figtree,system-ui,sans-serif;fill:#1d2a1b;pointer-events:none}
+.pk-sw{font:600 9.5px Figtree,system-ui,sans-serif;fill:#566451;pointer-events:none}
+.pkey-b .pk-note,.pkey-b .pk-sw{fill:#fff}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .pkey-w rect{fill:#e4ead6;stroke:#2f3d2e}
+  :root:not([data-theme="light"]) .pkey-w.pkey-on rect{fill:#7fb2ec}
+  :root:not([data-theme="light"]) .pkey-w.pkey-sa rect{fill:#ec7a88}
+}
+.cmp-summary{margin:8px 0;font-size:.98rem}
+.cmp-buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0 12px}
+.cmp-bucket{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.cmp-chip{display:inline-block;padding:2px 7px;border-radius:5px;font-size:.84rem;font-weight:600;margin:2px 2px 2px 0;border:1px solid var(--line)}
+.cmp-chip.is-shared{background:rgba(46,125,50,.12);border-color:rgba(46,125,50,.35)}
+.cmp-chip.is-raga{background:rgba(163,24,43,.14);border-color:var(--acc)}
+.cmp-chip.is-mode{background:rgba(30,90,160,.14);border-color:#1e5aa0}
+.cmp-table td:first-child{font:600 .95rem Figtree,system-ui,sans-serif;color:var(--ink)}
+.cmp-same{color:#2e7d32;font-weight:600}
+.cmp-diff{color:var(--acc);font-weight:600}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .cmp-same{color:#7ee084}
+}

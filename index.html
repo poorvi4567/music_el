@@ -12,11 +12,14 @@
 <h1>Melakarta Katapayadi</h1>
 <p class="mute">Decode a melakarta raga name into its swaras, hear it, or work backwards from the notes to the name.</p>
 
+<div id="now-ragas" class="card now-banner" aria-live="polite"></div>
+
 <div class="tabs" role="tablist">
   <button role="tab" id="t0" data-p="pLearn" aria-selected="true">How it works</button>
   <button role="tab" id="t1" data-p="pName" aria-selected="false">Name to scale</button>
   <button role="tab" id="t2" data-p="pScale" aria-selected="false">Scale to name</button>
   <button role="tab" id="t3" data-p="pChart" aria-selected="false">Chart and wheel</button>
+  <button role="tab" id="t4" data-p="pBridge" aria-selected="false">Western bridge</button>
 </div>
 
 <section id="pLearn">
@@ -107,6 +110,38 @@
   </div>
 </section>
 
+<section id="pBridge" hidden>
+  <div class="card">
+    <h2>Western bridge</h2>
+    <p class="mute">See how each Carnatic melakarta aligns with Western modes, Hindustani thaats, and the piano keyboard.</p>
+    <div class="row bridge-controls">
+      <label class="mute">Raga <select id="bridge-raga" aria-label="Select raga for Western bridge"></select></label>
+      <label class="mute">Sa key <select id="bridge-sa" aria-label="Select Sa pitch for Western bridge"></select></label>
+      <button type="button" id="bridge-play">Play scale</button>
+      <button type="button" id="bridge-stop">Stop</button>
+    </div>
+    <div id="bridge-equiv" class="bridge-equiv"></div>
+  </div>
+
+  <div class="card">
+    <h2>Piano keyboard &amp; Western notes</h2>
+    <div id="bridge-notes" class="bridge-notes"></div>
+    <div id="bridge-piano" class="piano-wrap"></div>
+    <p class="mute">Highlighted keys show the 7-note scale plus upper Sa. Click or press Enter on any key to hear it.</p>
+  </div>
+
+  <div class="card">
+    <h2>Compare raga &amp; Western mode</h2>
+    <div class="row bridge-controls">
+      <label class="mute">Raga <select id="cmp-raga" aria-label="Select raga to compare"></select></label>
+      <label class="mute">Western mode <select id="cmp-mode" aria-label="Select Western mode to compare"></select></label>
+      <button type="button" id="cmp-play-raga">Play raga</button>
+      <button type="button" id="cmp-play-mode">Play Western mode</button>
+    </div>
+    <div id="cmp-result"></div>
+  </div>
+</section>
+
 <section id="res" class="card" hidden>
   <div class="res-header">
     <h2 id="title"></h2>
@@ -121,6 +156,21 @@
     <label class="mute">Speed <select id="tempo"><option value="0.7">Slow</option><option value="0.45" selected>Medium</option><option value="0.28">Fast</option></select></label>
   </div>
   <p class="mute">Tap a swara to hear it alone. Frequencies are shown in Hz for the chosen Sa and tuning.</p>
+
+  <!-- Time of day (Prahar) -->
+  <div class="card subcard" id="res-prahar-card">
+    <h2>Time of day (Prahar)</h2>
+    <div id="prahar-info"></div>
+  </div>
+
+  <!-- Chord suggestions & harmony playback -->
+  <div class="card subcard" id="res-chords-card">
+    <h2>Chord suggestions (Western harmony)</h2>
+    <div id="drone-bar" class="drone-bar"></div>
+    <div id="chord-grid" class="chord-grid"></div>
+    <div id="prog-list" class="prog-list"></div>
+    <p class="mute chord-note">Note: Carnatic ragas rely on gamakas and a drone, so these are harmony suggestions, not traditional practice, and 12-TET chords approximate the raga’s pitches.</p>
+  </div>
 
   <!-- Katapayadi Decoding & Consonants Chart -->
   <div class="card subcard" id="res-kat-card">
@@ -164,6 +214,7 @@
   </div>
 </section>
 </main>
+<script src="data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
