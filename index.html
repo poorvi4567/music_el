@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Melakarta Katapayadi</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>Melakarta Katapayadi</h1>
+<p class="mute">Decode a melakarta raga name into its swaras, hear it, or work backwards from the notes to the name.</p>
+
+<div class="tabs" role="tablist">
+  <button role="tab" id="t0" data-p="pLearn" aria-selected="true">How it works</button>
+  <button role="tab" id="t1" data-p="pName" aria-selected="false">Name to scale</button>
+  <button role="tab" id="t2" data-p="pScale" aria-selected="false">Scale to name</button>
+  <button role="tab" id="t3" data-p="pChart" aria-selected="false">Chart and wheel</button>
+</div>
+
+<section id="pLearn">
+  <div class="card">
+    <h2>The idea</h2>
+    <p>Katapayadi is an old Indian code that turns consonants into digits. The 72 melakarta ragas are named so that the first two syllables of each name spell the raga’s number. Once you have the number, a fixed pattern tells you which notes the raga uses.</p>
+  </div>
+
+  <div class="card">
+    <h2>Decoding: name to scale</h2>
+    <div class="figwrap">
+      <img src="katapayadi_digit_chart.webp" alt="Katapayadi chart: ten columns for the digits 1 to 9 and 0, each listing the consonants worth that digit">
+      <div class="hl hl1" id="hl1" hidden></div><div class="hl hl2" id="hl2" hidden></div>
+    </div>
+    <p class="mute"><span class="key k1"></span> first syllable <span class="key k2"></span> second syllable. Each column is one digit; the highlighted columns update when you pick an example.</p>
+    <ol class="steps">
+      <li><b>Split</b> the name into syllables and keep the first two. Dheerasankarabharanam starts dhee · ra.</li>
+      <li><b>Look up</b> the consonant of each syllable in the chart. Vowels don’t count. dh is worth 9 and r is worth 2.</li>
+      <li><b>Reverse</b> the digits: 9, 2 becomes 29. That is the melakarta number.</li>
+      <li><b>Read the wheel</b> (next section) to turn 29 into notes.</li>
+    </ol>
+    <div class="row" id="examples"><span class="mute">Try an example:</span></div>
+    <div id="walk" class="walk"></div>
+  </div>
+
+  <div class="card">
+    <h2>Encoding: number to name</h2>
+    <ol class="steps">
+      <li>Start with the raga number, say 29.</li>
+      <li>Write it backwards: 9, then 2. A single-digit number like 8 is 8, then 0.</li>
+      <li>Pick a consonant worth 9 (jha, dha) and one worth 2 (kha, ṭha, pha, ra) from the chart.</li>
+      <li>Add vowels and more syllables until it sounds like a real name: dha + ra gives Dheerasankarabharanam. Many names fit one number, so the traditional list of 72 is the agreed one.</li>
+    </ol>
+    <p class="mute">Use the Scale to name tab and the app does this for you.</p>
+  </div>
+
+  <div class="card">
+    <h2>From number to notes</h2>
+    <ol class="steps">
+      <li><b>Madhyama:</b> ragas 1 to 36 use Shuddha Ma (M1), 37 to 72 use Prati Ma (M2). On the wheel these are the right and left halves.</li>
+      <li><b>Chakra:</b> ragas come in groups of six, 12 chakras in all (Indu, Netra, Agni…). The chakra fixes Ri and Ga.</li>
+      <li><b>Position in the chakra</b> (1st to 6th) fixes Da and Ni.</li>
+    </ol>
+    <p class="mute">Open the Chart and wheel tab to see the highlighted raga on the full wheel.</p>
+    <details>
+      <summary>Good to know</summary>
+      <ul>
+        <li>In a conjunct like dvi or kra, the last consonant counts. A few traditional names (Chakravakam, Divyamani, Jyotiswarupini) use the first instead, and the app offers both readings.</li>
+        <li>Roman spelling is ambiguous: t can be ṭ or ta, n can be na or ṇa, s can be sa, śa or ṣa. The app tries each reading and keeps numbers from 1 to 72.</li>
+        <li>Natabhairavi (20) doesn’t decode from its spelling and is matched from the list of 72.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<section id="pName" hidden>
+  <div class="row"><input id="q" placeholder="Raga name or number, e.g. Mayamalavagowla" autocomplete="off" aria-label="Raga name or number"><button id="go">Decode</button></div>
+  <div id="cands" class="row"></div>
+</section>
+
+<section id="pScale" hidden>
+  <div class="grp"><div>Ri and Ga</div><div class="row" id="g0"></div></div>
+  <div class="grp"><div>Madhyama</div><div class="row" id="g1"></div></div>
+  <div class="grp"><div>Dha and Ni</div><div class="row" id="g2"></div></div>
+</section>
+
+<section id="pChart" hidden>
+  <div class="card">
+    <h2>Katapayadi chart</h2>
+    <p class="mute">Each consonant stands for a digit. Take the first two syllables of the name, read the two digits, then reverse them (Dheera… = dha 9, ra 2, so 29).</p>
+    <div class="tblwrap"><table id="chart"><thead><tr><th>Digit</th><th>Letters</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="card">
+    <h2>The 72-raga wheel</h2>
+    <p class="mute">Decode any raga and its slice lights up in dark red, with the rest of its chakra in light red.</p>
+    <div class="figwrap wheel">
+      <img src="melakarta_wheel.png" alt="Wheel of the 72 melakarta ragas with rings for raga numbers, Da and Ni, Ri and Ga, chakras and Madhyama">
+      <svg id="wheelhl" class="wheelhl" viewBox="0 0 1807 1460" aria-hidden="true"></svg>
+    </div>
+    <ul class="guide">
+      <li><b>Outer ring:</b> raga number and name, 1 at the top running clockwise.</li>
+      <li><b>Peach ring:</b> Da and Ni for each raga.</li>
+      <li><b>Green ring:</b> Ri and Ga, shared by the six ragas of a chakra.</li>
+      <li><b>Pink ring:</b> the 12 chakras.</li>
+      <li><b>Centre:</b> right half is Shuddha Madhyama (1 to 36), left half is Prati Madhyama (37 to 72).</li>
+    </ul>
+    <a href="melakarta_wheel.png" target="_blank" rel="noopener">Open the wheel full size</a>
+  </div>
+</section>
+
+<section id="res" class="card" hidden>
+  <div class="res-header">
+    <h2 id="title"></h2>
+    <div id="raga-meta" class="mute"></div>
+  </div>
+
+  <div class="sw-grid" id="sw"></div>
+  <div class="row">
+    <button id="play">Play scale</button><button id="stop">Stop</button>
+    <label class="mute">Sa <select id="sa" aria-label="Sa pitch"></select></label>
+    <label class="mute">Tuning <select id="tuning"><option value="just">Just intonation</option><option value="equal">Equal temperament</option></select></label>
+    <label class="mute">Speed <select id="tempo"><option value="0.7">Slow</option><option value="0.45" selected>Medium</option><option value="0.28">Fast</option></select></label>
+  </div>
+  <p class="mute">Tap a swara to hear it alone. Frequencies are shown in Hz for the chosen Sa and tuning.</p>
+
+  <!-- Katapayadi Decoding & Consonants Chart -->
+  <div class="card subcard" id="res-kat-card">
+    <h2>Katapayadi letters &amp; decoding</h2>
+    <div id="kat-decoder" class="kat-decoder"></div>
+    <div class="figwrap">
+      <img src="katapayadi_digit_chart.webp" alt="Katapayadi chart: ten columns for the digits 1 to 9 and 0, each listing the consonants worth that digit">
+      <div class="hl hl1 hl-syl1-box" hidden></div><div class="hl hl2 hl-syl2-box" hidden></div>
+    </div>
+    <p class="mute"><span class="key k1"></span> 1st syllable consonant &amp; column <span class="key k2"></span> 2nd syllable consonant &amp; column. Digits reversed = Melakarta #.</p>
+    <div class="tblwrap">
+      <table class="chart-table" id="res-chart">
+        <thead><tr><th>Digit</th><th>Consonants (matching letters highlighted)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Melakarta 72-Raga Wheel -->
+  <div class="card subcard" id="res-wheel-card">
+    <h2>Melakarta wheel (raga highlighted)</h2>
+    <div id="wheel-callout" class="wheel-callout"></div>
+    <div class="figwrap wheel">
+      <img src="melakarta_wheel.png" alt="Wheel of the 72 melakarta ragas with rings for raga numbers, Da and Ni, Ri and Ga, chakras and Madhyama">
+      <svg class="wheelhl" viewBox="0 0 1807 1460" aria-hidden="true"></svg>
+    </div>
+    <ul class="guide">
+      <li><b>Outer rim (highlighted slice):</b> <span id="wheel-guide-raga">Raga number and radial name</span>.</li>
+      <li><b>Peach ring:</b> Da and Ni for each raga.</li>
+      <li><b>Green ring:</b> Ri and Ga, shared by the 6 ragas of the chakra.</li>
+      <li><b>Pink ring (highlighted arc):</b> <span id="wheel-guide-chakra">Chakra</span>.</li>
+      <li><b>Centre:</b> right half is Shuddha Madhyama (1 to 36), left half is Prati Madhyama (37 to 72).</li>
+    </ul>
+    <a href="melakarta_wheel.png" target="_blank" rel="noopener">Open the wheel full size</a>
+  </div>
+
+  <!-- Step by step text explanation -->
+  <div class="card subcard">
+    <h2>Derivation breakdown</h2>
+    <div id="work"></div>
+  </div>
+</section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
